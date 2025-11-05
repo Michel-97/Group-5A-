@@ -1,0 +1,21 @@
+portfolio_id,client_id,portfolio_name,inception_date
+1,13,IRA Portfolio 1,2021-02-25
+2,10,Taxable Portfolio 2,2021-11-24
+3,10,Taxable Portfolio 3,2021-06-19
+4,8,IRA Portfolio 4,2021-09-09
+5,14,Retirement Portfolio 5,2021-01-09
+6,13,Retirement Portfolio 6,2021-04-18
+7,9,Retirement Portfolio 7,2021-07-12
+8,8,IRA Portfolio 8,2021-05-26
+9,9,IRA Portfolio 9,2021-05-24
+10,6,Income Portfolio 10,2021-02-26
+11,14,Retirement Portfolio 11,2021-10-04
+12,7,Retirement Portfolio 12,2021-10-16
+13,11,Retirement Portfolio 13,2021-06-19
+14,12,Income Portfolio 14,2021-02-25
+15,10,Growth Portfolio 15,2021-11-17
+16,15,Taxable Portfolio 16,2021-10-30
+17,2,IRA Portfolio 17,2021-03-04
+18,2,IRA Portfolio 18,2021-12-31
+19,5,Taxable Portfolio 19,2021-06-14
+20,1,Income Portfolio 20,2021-10-29

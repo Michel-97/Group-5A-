@@ -1,0 +1,258 @@
+-- =====================================================
+-- POWER BI DAX MEASURES FOR PORTFOLIO DASHBOARDS
+-- =====================================================
+
+-- PORTFOLIO OVERVIEW DASHBOARD MEASURES
+-- =====================================================
+
+-- Total Market Value
+Total Market Value = 
+SUMX(
+    SUMMARIZE(
+        Transactions,
+        Transactions[PortfolioID],
+        Transactions[AssetID]
+    ),
+    VAR CurrentQuantity = 
+        CALCULATE(
+            SUMX(
+                Transactions,
+                IF(Transactions[TradeType] = "Buy", Transactions[Quantity], -Transactions[Quantity])
+            )
+        )
+    VAR LatestPrice = 
+        CALCULATE(
+            MAX(AssetPriceHistory[ClosePrice]),
+            FILTER(
+                AssetPriceHistory,
+                AssetPriceHistory[AssetID] = EARLIER(Transactions[AssetID])
+            )
+        )
+    RETURN CurrentQuantity * LatestPrice
+)
+
+-- Total Book Value (Cost)
+Total Book Value = 
+SUMX(
+    SUMMARIZE(
+        Transactions,
+        Transactions[PortfolioID],
+        Transactions[AssetID]
+    ),
+    VAR CurrentQuantity = 
+        CALCULATE(
+            SUMX(
+                Transactions,
+                IF(Transactions[TradeType] = "Buy", Transactions[Quantity], -Transactions[Quantity])
+            )
+        )
+    VAR AvgBookPrice = 
+        CALCULATE(
+            DIVIDE(
+                SUMX(
+                    Transactions,
+                    IF(Transactions[TradeType] = "Buy", 
+                       Transactions[Quantity] * Transactions[PricePerShare], 
+                       -Transactions[Quantity] * Transactions[PricePerShare])
+                ),
+                SUMX(
+                    Transactions,
+                    IF(Transactions[TradeType] = "Buy", Transactions[Quantity], -Transactions[Quantity])
+                )
+            )
+        )
+    RETURN CurrentQuantity * AvgBookPrice
+)
+
+-- Unrealized Gain/Loss
+Unrealized Gain Loss = [Total Market Value] - [Total Book Value]
+
+-- Unrealized Gain/Loss Percentage
+Unrealized Gain Loss % = 
+DIVIDE([Unrealized Gain Loss], [Total Book Value], 0) * 100
+
+-- CAGR Calculation
+Portfolio CAGR = 
+VAR StartValue = 
+    CALCULATE(
+        [Total Market Value],
+        FILTER(
+            ALL(AssetPriceHistory[PriceDate]),
+            AssetPriceHistory[PriceDate] = MIN(AssetPriceHistory[PriceDate])
+        )
+    )
+VAR EndValue = 
+    CALCULATE(
+        [Total Market Value],
+        FILTER(
+            ALL(AssetPriceHistory[PriceDate]),
+            AssetPriceHistory[PriceDate] = MAX(AssetPriceHistory[PriceDate])
+        )
+    )
+VAR YearsInvested = 
+    DIVIDE(
+        DATEDIFF(MIN(AssetPriceHistory[PriceDate]), MAX(AssetPriceHistory[PriceDate]), DAY),
+        365.25
+    )
+RETURN 
+IF(
+    StartValue > 0 && YearsInvested > 0,
+    (POWER(DIVIDE(EndValue, StartValue), DIVIDE(1, YearsInvested)) - 1) * 100,
+    BLANK()
+)
+
+-- Sharpe Ratio (simplified version)
+Sharpe Ratio = 
+VAR AnnualizedReturn = [Portfolio CAGR] / 100
+VAR RiskFreeRate = AVERAGE(RiskFreeRates[AnnualRate])
+VAR ExcessReturn = AnnualizedReturn - RiskFreeRate
+RETURN 
+DIVIDE(ExcessReturn, 0.15, 0) -- Using 15% as estimated volatility
+
+-- Asset Allocation Measures
+Stock Allocation % = 
+VAR StockValue = 
+    CALCULATE(
+        [Total Market Value],
+        FILTER(AssetClass, AssetClass[ClassName] = "Stock")
+    )
+RETURN DIVIDE(StockValue, [Total Market Value], 0) * 100
+
+Bond Allocation % = 
+VAR BondValue = 
+    CALCULATE(
+        [Total Market Value],
+        FILTER(AssetClass, AssetClass[ClassName] = "Bond")
+    )
+RETURN DIVIDE(BondValue, [Total Market Value], 0) * 100
+
+Cash Allocation % = 
+VAR CashValue = 
+    CALCULATE(
+        [Total Market Value],
+        FILTER(AssetClass, AssetClass[ClassName] = "Cash")
+    )
+RETURN DIVIDE(CashValue, [Total Market Value], 0) * 100
+
+ETF Allocation % = 
+VAR ETFValue = 
+    CALCULATE(
+        [Total Market Value],
+        FILTER(AssetClass, AssetClass[ClassName] = "ETF")
+    )
+RETURN DIVIDE(ETFValue, [Total Market Value], 0) * 100
+
+-- PERFORMANCE ANALYSIS MEASURES
+-- =====================================================
+
+-- S&P 500 Index Value
+SP500 Value = 
+CALCULATE(
+    MAX(IndexPriceHistory[ClosePrice]),
+    FILTER(MarketIndices, MarketIndices[IndexTicker] = "SPY")
+)
+
+-- Portfolio vs Index Performance
+Portfolio vs SP500 = [Total Market Value] - [SP500 Value]
+
+-- Individual Asset Market vs Book Value
+Asset Market Value = 
+VAR CurrentQuantity = 
+    SUMX(
+        Transactions,
+        IF(Transactions[TradeType] = "Buy", Transactions[Quantity], -Transactions[Quantity])
+    )
+VAR LatestPrice = MAX(AssetPriceHistory[ClosePrice])
+RETURN CurrentQuantity * LatestPrice
+
+Asset Book Value = 
+VAR CurrentQuantity = 
+    SUMX(
+        Transactions,
+        IF(Transactions[TradeType] = "Buy", Transactions[Quantity], -Transactions[Quantity])
+    )
+VAR AvgBookPrice = 
+    DIVIDE(
+        SUMX(
+            Transactions,
+            IF(Transactions[TradeType] = "Buy", 
+               Transactions[Quantity] * Transactions[PricePerShare], 
+               -Transactions[Quantity] * Transactions[PricePerShare])
+        ),
+        SUMX(
+            Transactions,
+            IF(Transactions[TradeType] = "Buy", Transactions[Quantity], -Transactions[Quantity])
+        )
+    )
+RETURN CurrentQuantity * AvgBookPrice
+
+-- REBALANCING MEASURES
+-- =====================================================
+
+-- Current Asset Class Allocation
+Current Stock % = [Stock Allocation %]
+Current Bond % = [Bond Allocation %]
+Current Cash % = [Cash Allocation %]
+
+-- Target Allocation (from Risk Profile)
+Target Stock % = 
+CALCULATE(
+    MAX(RiskProfiles[TargetStockPercent]),
+    USERELATIONSHIP(Clients[RiskProfileID], RiskProfiles[RiskProfileID])
+)
+
+Target Bond % = 
+CALCULATE(
+    MAX(RiskProfiles[TargetBondPercent]),
+    USERELATIONSHIP(Clients[RiskProfileID], RiskProfiles[RiskProfileID])
+)
+
+Target Cash % = 
+CALCULATE(
+    MAX(RiskProfiles[TargetCashPercent]),
+    USERELATIONSHIP(Clients[RiskProfileID], RiskProfiles[RiskProfileID])
+)
+
+-- Rebalancing Actions
+Stock Action = 
+VAR Difference = [Current Stock %] - [Target Stock %]
+RETURN 
+IF(
+    ABS(Difference) > 5, -- 5% threshold
+    IF(Difference > 0, "SELL", "BUY"),
+    "HOLD"
+)
+
+Bond Action = 
+VAR Difference = [Current Bond %] - [Target Bond %]
+RETURN 
+IF(
+    ABS(Difference) > 5,
+    IF(Difference > 0, "SELL", "BUY"),
+    "HOLD"
+)
+
+Cash Action = 
+VAR Difference = [Current Cash %] - [Target Cash %]
+RETURN 
+IF(
+    ABS(Difference) > 5,
+    IF(Difference > 0, "SELL", "BUY"),
+    "HOLD"
+)
+
+-- Trade Amounts
+Stock Trade Amount = 
+VAR Difference = ([Current Stock %] - [Target Stock %]) / 100
+VAR TradeValue = Difference * [Total Market Value]
+RETURN ABS(TradeValue)
+
+Bond Trade Amount = 
+VAR Difference = ([Current Bond %] - [Target Bond %]) / 100
+VAR TradeValue = Difference * [Total Market Value]
+RETURN ABS(TradeValue)
+
+Cash Trade Amount = 
+VAR Difference = ([Current Cash %] - [Target Cash %]) / 100
+VAR TradeValue = Difference * [Total Market Value]
+RETURN ABS(TradeValue)

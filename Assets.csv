@@ -1,0 +1,16 @@
+asset_id,ticker,asset_name,asset_class_id
+1,AAPL,Apple Inc.,1
+2,MSFT,Microsoft Corporation,1
+3,GOOGL,Alphabet Inc.,1
+4,AMZN,Amazon.com Inc.,1
+5,TSLA,Tesla Inc.,1
+6,NVDA,NVIDIA Corporation,1
+7,JPM,JPMorgan Chase & Co.,1
+8,V,Visa Inc.,1
+9,TLT,iShares 20+ Year Treasury Bond ETF,2
+10,AGG,iShares Core U.S. Aggregate Bond ETF,2
+11,BND,Vanguard Total Bond Market ETF,2
+12,LQD,iShares iBoxx Investment Grade Corporate Bond ETF,2
+13,CASH,Cash Equivalent,3
+14,SPY,SPDR S&P 500 ETF Trust,4
+15,VTI,Vanguard Total Stock Market ETF,4

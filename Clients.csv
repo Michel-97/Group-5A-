@@ -1,0 +1,16 @@
+client_id,first_name,last_name,email,risk_profile_id
+1,Sarah,Williams,sarah.williams1@example.com,4
+2,Jennifer,Hernandez,jennifer.hernandez2@example.com,3
+3,Emily,Williams,emily.williams3@example.com,4
+4,Lisa,Wilson,lisa.wilson4@example.com,3
+5,Sarah,Anderson,sarah.anderson5@example.com,5
+6,Mary,Wilson,mary.wilson6@example.com,3
+7,Mary,Williams,mary.williams7@example.com,4
+8,Emily,Wilson,emily.wilson8@example.com,1
+9,Jane,Williams,jane.williams9@example.com,4
+10,Daniel,Rodriguez,daniel.rodriguez10@example.com,1
+11,Jennifer,Miller,jennifer.miller11@example.com,4
+12,James,Martinez,james.martinez12@example.com,2
+13,Jane,Williams,jane.williams13@example.com,3
+14,Michael,Anderson,michael.anderson14@example.com,4
+15,Lisa,Taylor,lisa.taylor15@example.com,4
